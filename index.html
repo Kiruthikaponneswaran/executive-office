@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Executive Office | GM Assistant</title><style>*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:#f3f5f7;color:#17222d}
+.app{display:flex;min-height:100vh}nav{width:210px;background:#10283b;color:#fff;padding:20px 12px}nav h1{font-size:18px;margin:0 8px 20px}
+nav button{display:block;width:100%;text-align:left;background:none;color:#cfdae3;border:0;padding:10px;border-radius:4px}nav button.on{background:#b08d57;color:#fff}
+main{flex:1;padding:28px;min-width:0}button{font:inherit;cursor:pointer;background:#10283b;color:#fff;border:0;border-radius:4px;padding:7px 12px;margin:0 6px 6px 0}
+input,select,textarea{font:inherit;padding:7px;border:1px solid #c5ced6;border-radius:4px;margin:0 6px 8px 0;background:#fff}textarea{width:100%;min-height:230px}
+.box{background:#fff;border:1px solid #dde3e8;border-radius:6px;padding:16px;margin-bottom:16px;overflow-x:auto}
+.stats{display:flex;flex-wrap:wrap;gap:32px}.stats b{display:block;font-size:30px;color:#10283b}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #e6eaee}.High{color:#a4262c;font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal div{background:#fff;border:1px solid #dde3e8;min-height:76px;padding:4px;font-size:12px;overflow:hidden}.msg{color:#a4262c}
+@media(max-width:700px){.app{display:block}nav{width:100%}nav button{display:inline-block;width:auto}main{padding:14px}}
+@media print{nav,button,select{display:none}}
+body{background:linear-gradient(135deg,#eef2ff,#fdf2f8)}nav{background:linear-gradient(180deg,#312e81,#6d28d9)}nav button.on{background:linear-gradient(90deg,#f59e0b,#ec4899)}
+button{background:linear-gradient(90deg,#4f46e5,#7c3aed);border-radius:8px}button.off{opacity:.5}button:disabled{opacity:.4}.mini{font-size:12px;padding:3px 8px}
+h2{color:#312e81}.box{border:0;border-radius:14px;box-shadow:0 4px 18px #4f46e51a}td small{display:block;color:#64748b}th{background:#eef2ff}
+.stats{gap:12px}.stats>div{flex:1;min-width:130px;color:#fff;padding:14px;border-radius:12px;background:#4f46e5}.stats>div:nth-child(2){background:#0f766e}.stats>div:nth-child(3){background:#b45309}.stats>div:nth-child(4){background:#be185d}.stats b{color:#fff}
+label{display:inline-block;margin:0 8px 6px 0;font-size:12px;color:#475569}label>input,label>select{display:block}label.chk>input{display:inline;margin-right:4px}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;background:#e0e7ff}.Completed,.Closed,.Approved{background:#dcfce7}.Pending{background:#fef3c7}.Failed,.Cancelled{background:#fee2e2}
+.login{min-height:100vh;display:grid;place-items:center;padding:16px;background:linear-gradient(135deg,#312e81,#7c3aed,#ec4899)}.card{background:#fff;padding:32px;border-radius:20px;width:min(360px,100%);text-align:center;box-shadow:0 20px 50px #0004}.card input,.card button{width:100%;margin:0 0 10px}.logo{width:60px;height:60px;margin:auto;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:700;background:linear-gradient(135deg,#f59e0b,#ec4899)}
+</style></head><body><div id="root">Loading…</div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>const {useState,useEffect}=React,h=htm.bind(React.createElement);
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const seed={meetings:[
+{id:1,type:'Meeting',title:'Sales performance review',date:day(0),time:'10:00',dur:60,dept:'Sales',priority:'High',status:'Scheduled'},
+{id:2,type:'Meeting',title:'Service centre update',date:day(2),time:'14:00',dur:30,dept:'Service',priority:'Medium',status:'Scheduled'},
+{id:3,type:'Demo',title:'New system demo',date:day(5),time:'11:00',dur:45,dept:'IT',priority:'Medium',status:'Scheduled'},
+{id:4,type:'Meeting',title:'Parts stock review',date:day(-3),time:'09:00',dur:30,dept:'Parts',priority:'Low',status:'Completed'}],
+tasks:[{id:1,title:'Send sales review minutes',owner:'Sales manager',due:day(1),done:false},{id:2,title:'Confirm parts delivery date',owner:'Parts lead',due:day(-1),done:false}]};
+const depts=['Sales','Service','Parts','Showroom','Finance','HR','IT'],statuses=['Scheduled','Pending','Completed','Cancelled','Failed'];
+Object.assign(seed.meetings[0],{attendees:'GM, Sales manager',location:'Board room',desc:'Monthly targets and open deals'});
+seed.meetings.push({id:5,type:'Meeting',title:'Fleet client discussion',date:day(1),time:'12:00',dur:45,dept:'Sales',priority:'High',status:'Pending',reason:'Waiting for client confirmation'},{id:6,type:'Demo',title:'CRM vendor demo',date:day(-2),time:'15:00',dur:45,dept:'IT',priority:'Medium',status:'Failed',reason:'Vendor connection problem'});
+seed.records=[['Sales','Fleet order (sample)',450000,'Pending','Quotation sent'],['Purchase','Spare parts order',38000,'Approved',''],['Finance','Service invoices to collect',72000,'Pending','Follow up this week'],['Demo closing','New system demo',0,'Closed','Next step: proposal']].map(([kind,name,amount,status,remarks],i)=>({id:i+1,date:day(-i),kind,name,amount,status,remarks}));
+const load=()=>{try{return JSON.parse(localStorage.getItem('eo2'))||seed}catch(e){return seed}};
+
+function freeSlot(list,m){const busy=list.filter(x=>x.id!==m.id&&x.date===m.date&&x.status==='Scheduled');
+ const clash=t=>busy.some(x=>t<mins(x.time)+ +x.dur&&mins(x.time)<t+ +m.dur);
+ if(!clash(mins(m.time)))return null;
+ for(let t=480;t+ +m.dur<=1080;t+=15)if(!clash(t))return hhmm(t);return 'none'}
+
+function Meetings({db,set,type}){
+ const blank={type,title:'',date:day(0),time:'10:00',dur:30,dept:'Sales',priority:'Medium',status:'Scheduled',attendees:'',location:'',desc:'',remarks:'',reason:''};
+ const [f,setF]=useState(blank),[view,setView]=useState('Upcoming'),[msg,setMsg]=useState('');
+ const inp=(k,t)=>h`<input type=${t} aria-label=${k} placeholder=${k} value=${f[k]} onChange=${e=>setF({...f,[k]:e.target.value})}/>`;
+ const sel=(k,o)=>h`<select aria-label=${k} value=${f[k]} onChange=${e=>setF({...f,[k]:e.target.value})}>${o.map(x=>h`<option key=${x}>${x}</option>`)}</select>`;
+ const add=()=>{if(!f.title.trim()||!f.date||!f.time||!(f.dur>0))return setMsg('Enter a title, date, time and minutes.');
+  const s=freeSlot(db.meetings,f);
+  if(s){if(s!=='none')setF({...f,time:s});return setMsg(s==='none'?'No free slot between 08:00 and 18:00. Pick another date.':'Time clash. Free slot '+s+' filled in. Press Schedule to confirm.')}
+  set({...db,meetings:[...db.meetings,{...f,id:Date.now()}]});setF(blank);setMsg('Scheduled.')};
+ const mark=(m,status)=>{let reason=m.reason;if(!['Completed','Scheduled'].includes(status)){reason=(window.prompt('Reason for '+status.toLowerCase()+':')||'').trim();if(!reason)return}set({...db,meetings:db.meetings.map(x=>x.id===m.id?{...x,status,reason}:x),
+  tasks:status==='Completed'?[...db.tasks,{id:Date.now(),title:'Follow up: '+m.title,owner:m.dept,due:day(2),done:false}]:db.tasks})};
+ const keep={Upcoming:m=>m.status==='Scheduled'&&m.date>=day(0),'Next 7 days':m=>m.status==='Scheduled'&&m.date>=day(0)&&m.date<=day(6),'This month':m=>m.date.slice(0,7)===day(0).slice(0,7),Pending:m=>m.status==='Pending',Cancelled:m=>m.status==='Cancelled',Failed:m=>m.status==='Failed',Completed:m=>m.status==='Completed',All:()=>true};
+ const rows=db.meetings.filter(m=>m.type===type&&keep[view](m)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ return h`<h2>${type}s</h2><div className="box">${inp('title','text')}${inp('date','date')}${inp('time','time')}${inp('dur','number')} min ${sel('dept',depts)}${sel('priority',['High','Medium','Low'])}${['attendees','location','desc','remarks'].map(k=>Field(f,setF,k,k==='desc'?'Description':k[0].toUpperCase()+k.slice(1)))}<button onClick=${add}>Schedule</button><div className="msg" role="status">${msg}</div></div>
+ <div className="box">${Object.keys(keep).map(k=>h`<button key=${k} onClick=${()=>setView(k)} style=${{opacity:view===k?1:.55}}>${k}</button>`)}
+ <table><tbody>${rows.map(m=>h`<tr key=${m.id}><td>${m.date} ${m.time}</td><td><b>${m.title}</b><small>${[m.location,m.attendees,m.desc,m.remarks,m.reason&&'Reason: '+m.reason].filter(Boolean).join(' · ')}</small></td><td>${m.dept}</td><td className=${m.priority}>${m.priority}</td><td>${h`<span className=${'tag '+m.status}>${m.status}</span> ${['Scheduled','Pending'].includes(m.status)&&statuses.filter(x=>x!==m.status).map(x=>h`<button className="mini" key=${x} onClick=${()=>mark(m,x)}>${({Scheduled:'Confirm',Pending:'Hold',Completed:'Complete',Cancelled:'Cancel',Failed:'Failed'})[x]}</button>`)}`}</td></tr>`)}</tbody></table>${!rows.length&&h`<p>Nothing here yet. Schedule one with the form.</p>`}</div>`}
+
+function Tasks({db,set}){const [t,setT]=useState(''),[o,setO]=useState(''),[d,setD]=useState(day(1));
+ return h`<h2>Follow-ups</h2><div className="box"><input placeholder="Action" value=${t} onChange=${e=>setT(e.target.value)}/><input placeholder="Owner" value=${o} onChange=${e=>setO(e.target.value)}/><input type="date" value=${d} onChange=${e=>setD(e.target.value)}/><button onClick=${()=>{if(t.trim()){set({...db,tasks:[...db.tasks,{id:Date.now(),title:t,owner:o,due:d,done:false}]});setT('')}}}>Add follow-up</button></div>
+ <div className="box"><table><tbody>${db.tasks.map(x=>h`<tr key=${x.id}><td>${x.title}</td><td>${x.owner}</td><td className=${!x.done&&x.due<day(0)?'High':''}>${x.due}${!x.done&&x.due<day(0)?' overdue':''}</td><td><button onClick=${()=>set({...db,tasks:db.tasks.map(y=>y.id===x.id?{...y,done:!y.done}:y)})}>${x.done?'Reopen':'Mark done'}</button></td></tr>`)}</tbody></table></div>`}
+
+function Email({db}){const next=db.meetings.filter(m=>m.status==='Scheduled'&&m.date>=day(0)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const [id,setId]=useState(''),[kind,setKind]=useState('Invitation'),[text,setText]=useState('');
+ const m=next.find(x=>String(x.id)===id)||next[0];
+ const lines={Invitation:'You are invited to',Reminder:'This is a reminder for',Reschedule:'We need to reschedule','Follow-up':'Thank you for attending. Please share your action updates for'};
+ useEffect(()=>setText(m?`Dear Team,\n\n${lines[kind]} "${m.title}" (${m.date} at ${m.time}).\n\nKind regards,\nOffice of the General Manager`:''),[id,kind]);
+ if(!m)return h`<p>Schedule a meeting first, then draft its email here.</p>`;
+ return h`<h2>Email drafts</h2><div className="box"><select value=${id} onChange=${e=>setId(e.target.value)}>${next.map(x=>h`<option key=${x.id} value=${x.id}>${x.title}</option>`)}</select><select value=${kind} onChange=${e=>setKind(e.target.value)}>${Object.keys(lines).map(k=>h`<option key=${k}>${k}</option>`)}</select><textarea value=${text} onChange=${e=>setText(e.target.value)}/><a href=${'mailto:?subject='+encodeURIComponent(kind+': '+m.title)+'&body='+encodeURIComponent(text)}><button>Open in mail app</button></a></div>`}
+
+function Report({db}){const [p,setP]=useState(7);const a=db.meetings.filter(m=>m.date>=day(-p)&&m.date<=day(0));
+ return h`<h2>Report</h2><select value=${p} onChange=${e=>setP(+e.target.value)}><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select><button onClick=${()=>window.print()}>Print or save PDF</button>
+ <div className="box"><h3>GM summary, ${day(-p)} to ${day(0)}</h3><p>Completed: ${a.filter(m=>m.status==='Completed').length}. Still scheduled: ${a.filter(m=>m.status==='Scheduled').length}. Cancelled: ${a.filter(m=>m.status==='Cancelled').length}.</p><ul>${a.map(m=>h`<li key=${m.id}>${m.date} ${m.title} (${m.dept}): ${m.status}</li>`)}</ul><h3>Open follow-ups</h3><ul>${db.tasks.filter(t=>!t.done).map(t=>h`<li key=${t.id}>${t.title}, ${t.owner}, due ${t.due}</li>`)}</ul></div>`}
+
+function Calendar({db}){const n=new Date(),y=n.getFullYear(),mo=n.getMonth();const cells=[...Array(new Date(y,mo,1).getDay()).fill(0),...Array.from({length:new Date(y,mo+1,0).getDate()},(_,i)=>i+1)];
+ return h`<h2>${n.toLocaleString('en',{month:'long',year:'numeric'})}</h2><div className="cal">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>h`<b key=${d}>${d}</b>`)}${cells.map((c,i)=>h`<div key=${i}>${c||''}${c?db.meetings.filter(m=>m.date===iso(new Date(y,mo,c))&&m.status!=='Cancelled').map(m=>h`<p key=${m.id}>${m.time} ${m.title}</p>`):null}</div>`)}</div>`}
+
+function Dashboard({db}){const s=db.meetings.filter(m=>m.status==='Scheduled');const today=s.filter(m=>m.date===day(0)).sort((a,b)=>a.time.localeCompare(b.time));
+ return h`<h2>Today, ${new Date().toDateString()}</h2><div className="box stats">${[['Meetings today',today.length],['Upcoming meetings',s.filter(m=>m.type==='Meeting'&&m.date>=day(0)).length],['Upcoming demos',s.filter(m=>m.type==='Demo'&&m.date>=day(0)).length],['Overdue follow-ups',db.tasks.filter(t=>!t.done&&t.due<day(0)).length]].map(([l,v])=>h`<div key=${l}><b>${v}</b>${l}</div>`)}</div>
+ <div className="box"><h3>Needs GM attention</h3>${db.meetings.filter(m=>m.status==='Pending').map(m=>h`<p key=${m.id}>${m.date} ${m.title}: ${m.reason}</p>`)}${db.records.filter(x=>x.status==='Pending').map(x=>h`<p key=${'r'+x.id}>${x.kind}: ${x.name} (AED ${(+x.amount).toLocaleString()})</p>`)}</div>
+ <div className="box"><h3>Today's schedule</h3>${today.map(m=>h`<p key=${m.id}>${m.time} ${m.title} <span className=${m.priority}>${m.priority}</span></p>`)}${!today.length&&h`<p>No meetings today.</p>`}</div>`}
+
+const Field=(f,setF,k,label,t='text',o)=>h`<label key=${k}>${label}${o?h`<select value=${f[k]} onChange=${e=>setF({...f,[k]:e.target.value})}>${o.map(x=>h`<option key=${x}>${x}</option>`)}</select>`:h`<input type=${t} value=${f[k]||''} onChange=${e=>setF({...f,[k]:e.target.value})}/>`}</label>`;
+
+function Business({db,set}){const kinds=['Sales','Purchase','Finance','Demo closing'];
+ const blank={kind:'Sales',date:day(0),name:'',amount:'',status:'Pending',remarks:''};
+ const [f,setF]=useState(blank),[tab,setTab]=useState('Sales'),F=(...a)=>Field(f,setF,...a);
+ const rows=db.records.filter(r=>r.kind===tab);
+ return h`<h2>Business tracker</h2><div className="box">${F('kind','Type','text',kinds)}${F('date','Date','date')}${F('name','Customer / supplier / item')}${F('amount','Amount (AED)','number')}${F('status','Status','text',['Pending','Approved','Closed','Failed'])}${F('remarks','Remarks / reason')}
+ <button onClick=${()=>{if(!f.name.trim())return alert('Enter a name.');if(f.status==='Failed'&&!f.remarks.trim())return alert('Enter the failure reason.');set({...db,records:[...db.records,{...f,id:Date.now()}]});setTab(f.kind);setF(blank)}}>Add record</button></div>
+ <div className="box">${kinds.map(k=>h`<button key=${k} className=${tab===k?'':'off'} onClick=${()=>setTab(k)}>${k}</button>`)}<p>Total: AED ${rows.reduce((s,r)=>s+(+r.amount||0),0).toLocaleString()}</p><table><tbody>${rows.map(r=>h`<tr key=${r.id}><td>${r.date}</td><td>${r.name}</td><td>${(+r.amount||0).toLocaleString()}</td><td><span className=${'tag '+r.status}>${r.status}</span></td><td>${r.remarks}</td></tr>`)}</tbody></table></div>`}
+
+const cols={date:'Date',time:'Time',type:'Type',title:'Title',dept:'Department',priority:'Priority',status:'Status',attendees:'Attendees',location:'Location',desc:'Description',remarks:'Remarks',reason:'Pending / failure reason'};
+function Export({db}){const [f,setF]=useState({day:'',month:'',dept:'All',status:'All'}),[on,setOn]=useState(Object.keys(cols)),F=(...a)=>Field(f,setF,...a);
+ const rows=db.meetings.filter(m=>(!f.day||m.date===f.day)&&(!f.month||m.date.startsWith(f.month))&&(f.dept==='All'||m.dept===f.dept)&&(f.status==='All'||m.status===f.status)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const data=[on.map(k=>cols[k]),...rows.map(m=>on.map(k=>m[k]||''))];
+ const save=()=>{if(!window.XLSX)return alert('Excel library not loaded. Check the internet connection.');const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=on.map(()=>({wch:20}));ws['!autofilter']={ref:ws['!ref']};const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Meetings');XLSX.writeFile(wb,'meetings-'+(f.day||f.month||'all')+'.xlsx')};
+ return h`<h2>Excel export</h2><div className="box">${F('day','Day','date')}${F('month','Month','month')}${F('dept','Department','text',['All',...depts])}${F('status','Status','text',['All',...statuses])}<p><b>Columns to include</b></p>${Object.keys(cols).map(k=>h`<label className="chk" key=${k}><input type="checkbox" checked=${on.includes(k)} onChange=${()=>setOn(Object.keys(cols).filter(c=>c===k?!on.includes(k):on.includes(c)))}/>${cols[k]}</label>`)}<p><button disabled=${!rows.length||!on.length} onClick=${save}>Download Excel (${rows.length} rows)</button></p></div>
+ <div className="box"><table><tbody>${data.map((r,i)=>h`<tr key=${i}>${r.map((c,j)=>i?h`<td key=${j}>${c}</td>`:h`<th key=${j}>${c}</th>`)}</tr>`)}</tbody></table></div>`}
+
+function Login({done}){const [u,setU]=useState(''),[p,setP]=useState(''),[err,setErr]=useState('');
+ const go=()=>u.trim()==='admin'&&p==='gm@2026'?done():setErr('Wrong username or password.');
+ const key=e=>e.key==='Enter'&&go();
+ return h`<div className="login"><div className="card"><div className="logo">EO</div><h1>Executive Office</h1><p>GM Assistant · Admin login</p><input placeholder="Username" value=${u} onChange=${e=>setU(e.target.value)} onKeyDown=${key}/><input type="password" placeholder="Password" value=${p} onChange=${e=>setP(e.target.value)} onKeyDown=${key}/><button onClick=${go}>Sign in</button><p className="msg">${err}</p><small>Demo access: admin / gm@2026</small></div></div>`}
+
+function App(){const [auth,setAuth]=useState(false);const [db,set]=useState(load),[page,go]=useState('Dashboard');
+ useEffect(()=>{try{localStorage.setItem('eo2',JSON.stringify(db))}catch(e){}},[db]);
+ if(!auth)return h`<${Login} done=${()=>setAuth(true)}/>`;
+ const pages={Dashboard,Meetings,Demos:Meetings,Calendar,'Follow-ups':Tasks,'Email drafts':Email,'Business tracker':Business,'Excel export':Export,Report};
+ return h`<div className="app"><nav><h1>Executive Office</h1>${Object.keys(pages).map(p=>h`<button key=${p} className=${p===page?'on':''} onClick=${()=>go(p)}>${p}</button>`)}<button onClick=${()=>set(seed)}>Reset demo data</button><button onClick=${()=>setAuth(false)}>Log out</button></nav><main><${pages[page]} key=${page} db=${db} set=${set} type=${page==='Demos'?'Demo':'Meeting'}/></main></div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
+</script></body></html>
